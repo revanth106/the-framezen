@@ -53,15 +53,25 @@ filters.forEach(btn => btn.addEventListener("click", () => {
   projects.forEach(card => card.classList.toggle("is-hidden", chosen !== "all" && !card.dataset.category.split(" ").includes(chosen)));
 }));
 
-// Portfolio card hover/focus preview (avoids loading all 7 HD videos at once)
-document.querySelectorAll(".project-open[data-video]").forEach(btn => {
-  const thumb = btn.querySelector(".project-thumb");
-  if (!thumb) return;
-  btn.addEventListener("mouseenter", () => { thumb.play().catch(() => {}); });
-  btn.addEventListener("mouseleave", () => { thumb.pause(); });
-  btn.addEventListener("focus", () => { thumb.play().catch(() => {}); });
-  btn.addEventListener("blur", () => { thumb.pause(); });
-});
+// Auto-play visible card previews when scrolled into view
+const cardVideos = [...document.querySelectorAll(".project-thumb")];
+if ("IntersectionObserver" in window) {
+  const videoObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.play().catch(() => {});
+      } else {
+        entry.target.pause();
+      }
+    });
+  }, { threshold: 0.15 });
+  cardVideos.forEach(v => {
+    v.muted = true;
+    videoObserver.observe(v);
+  });
+} else {
+  cardVideos.forEach(v => { v.muted = true; v.play().catch(() => {}); });
+}
 
 // Video modal for portfolio cards
 const showreelModal = document.getElementById("showreel-modal");
@@ -82,9 +92,10 @@ function openVideoModal(src, label) {
   showreelModal.hidden = false;
   if (modalCaptionType && label) modalCaptionType.textContent = label;
   if (src && showreelVideo) {
-    showreelVideo.src = src;
+    showreelVideo.src = encodeURI(src);
     showreelVideo.style.display = "block";
     if (showreelPlaceholder) showreelPlaceholder.style.display = "none";
+    showreelVideo.load();
     showreelVideo.play().catch(() => {});
   } else {
     showFallback();
